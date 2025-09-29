@@ -11,12 +11,39 @@ if (isset($_GET['search'])) {
     $search_keyword = mysqli_real_escape_string($koneksi, $_GET['search']);
 }
 
+$id_admin_login = $_SESSION['user_id'];
+// Query untuk mengambil data admin yang sedang login
+$query_admin = "SELECT 
+                  u.username, u.nama_lengkap,
+                  p.divisi, p.email, p.no_hp, p.alamat, p.foto 
+                FROM 
+                  users AS u
+                LEFT JOIN 
+                  pegawai AS p ON u.id_user = p.id_pegawai
+                WHERE 
+                  u.id_user = $id_admin_login";
+
+$result = mysqli_query($koneksi, $query_admin);
+$admin_data = mysqli_fetch_assoc($result);
+
+// Query daftar barang
+$query_barang = "SELECT * FROM barang";
+
+if (!empty($search_keyword)) {
+    $query_barang .= " WHERE nama_barang LIKE '%$search_keyword%' OR model_barang LIKE '%$search_keyword%'";
+}
+
+$query_barang .= " ORDER BY id_barang DESC";
+$result_barang = mysqli_query($koneksi, $query_barang);
+$total_barang = mysqli_num_rows($result_barang);
+
 // Query dasar diperbarui untuk mengambil semua kolom
 $query = "SELECT * FROM barang";
 
 if (!empty($search_keyword)) {
     $query .= " WHERE nama_barang LIKE '%$search_keyword%' OR model_barang LIKE '%$search_keyword%'";
 }
+
 
 $query .= " ORDER BY id_barang DESC";
 $result = mysqli_query($koneksi, $query);
@@ -34,21 +61,54 @@ $total_barang = mysqli_num_rows($result);
 </head>
 <body class="bg-gray-100">
     <div class="flex">
-        <aside class="w-64 bg-white shadow-md h-screen">
-            <div class="p-6">
-                <h1 class="text-xl font-bold">Inventaris ATK</h1>
-                <p class="text-sm text-gray-500">Management System</p>
+        <aside class="w-64 bg-white shadow-md h-screen flex flex-col">
+            <div class="p-6 flex items-center space-x-4">
+                <div class="bg-blue-600 p-2 rounded-lg"><i class="fas fa-box-archive fa-lg text-white"></i></div>
+                <div>
+                    <h1 class="text-lg font-bold text-gray-800">Inventaris ATK</h1>
+                    <p class="text-sm text-gray-500">Management System</p>
+                </div>
             </div>
-            <nav class="mt-6">
-                <a href="dashboard.php" class="block py-2.5 px-4 rounded transition duration-200 hover:bg-gray-200">Dashboard</a>
-                <a href="manajemen_barang.php" class="block py-2.5 px-4 rounded transition duration-200 bg-blue-500 text-white">Manajemen Barang</a>
-                <a href="daftar_pengguna.php" class="block py-2.5 px-4 rounded transition duration-200 hover:bg-gray-200">Daftar Pengguna</a>
-                <a href="permintaan_barang.php" class="block py-2.5 px-4 rounded transition duration-200 hover:bg-gray-200">Permintaan Barang</a>
-                <a href="laporan.php" class="block py-2.5 px-4 rounded transition duration-200 hover:bg-gray-200">Laporan</a>
+            <div class="px-6 py-4">
+                <a href="profil_admin.php" class="block bg-gradient-to-br from-blue-50 to-indigo-100 p-4 rounded-lg hover:shadow-lg transition">
+                    <div class="flex items-center space-x-3">
+                        <div class="w-12 h-12 rounded-full bg-gray-200 flex items-center justify-center flex-shrink-0">
+                            <?php if (!empty($admin_data['foto'])): ?>
+                                <img src="../uploads/<?php echo htmlspecialchars($admin_data['foto']); ?>" alt="Foto Profil" class="w-full h-full object-cover rounded-full">
+                            <?php else: ?>
+                                <i class="fas fa-user-shield text-2xl text-gray-500"></i>
+                            <?php endif; ?>
+                        </div>
+                        <div>
+                            <p class="font-bold text-gray-800"><?php echo htmlspecialchars($_SESSION['nama_lengkap']); ?></p>
+                            <p class="text-sm text-gray-500 capitalize"><?php echo htmlspecialchars($_SESSION['role']); ?></p>
+                        </div>
+                    </div>
+                </a>
+            </div>
+            <nav class="mt-2 flex-grow">
+                <a href="dashboard.php" class="flex items-center space-x-3 py-3 px-6  text-gray-600 hover:bg-gray-100 transition">
+                    <i class="fas fa-tachometer-alt w-6 text-center"></i><span class="font-semibold">Dashboard</span>
+                </a>
+                <a href="manajemen_barang.php" class="flex items-center space-x-3 py-3 px-6 text-white bg-blue-600 rounded-r-full transition">
+                    <i class="fas fa-boxes-stacked w-6 text-center"></i><span class="font-semibold">Manajemen Barang</span>
+                </a>
+                <a href="daftar_pengguna.php" class="flex items-center space-x-3 py-3 px-6 text-gray-600 hover:bg-gray-100 transition">
+                    <i class="fas fa-users w-6 text-center"></i><span class="font-semibold">Daftar Pengguna</span>
+                </a>
+                <a href="permintaan_barang.php" class="flex items-center space-x-3 py-3 px-6 text-gray-600 hover:bg-gray-100 transition">
+                    <i class="fas fa-file-alt w-6 text-center"></i><span class="font-semibold">Permintaan Barang</span>
+                </a>
+                <a href="laporan.php" class="flex items-center space-x-3 py-3 px-6 text-gray-600 hover:bg-gray-100 transition">
+                    <i class="fas fa-chart-line w-6 text-center"></i><span class="font-semibold">Laporan</span>
+                </a>
+                 <a href="profil_admin.php" class="flex items-center space-x-3 py-3 px-6 text-gray-600 hover:bg-gray-100 transition">
+                    <i class="fas fa-user-cog w-6 text-center"></i><span class="font-semibold">Profil Saya</span>
+                </a>
             </nav>
-            <div class="absolute bottom-0 w-64 p-4">
-                 <a href="../logout.php" class="text-red-500 hover:text-red-700">
-                    <i class="fas fa-sign-out-alt mr-2"></i>Logout
+            <div class="p-6">
+                <a href="../logout.php" class="flex items-center justify-center space-x-3 py-3 px-6 text-red-500 border border-red-200 rounded-lg hover:bg-red-500 hover:text-white transition">
+                    <i class="fas fa-sign-out-alt"></i><span class="font-semibold">Logout</span>
                 </a>
             </div>
         </aside>

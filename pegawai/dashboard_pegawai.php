@@ -7,6 +7,16 @@ if (!isset($_SESSION['role']) || $_SESSION['role'] != 'pegawai') {
 
 require_once '../config.php';
 
+$id_pegawai_login = $_SESSION['user_id'];
+
+$query_pegawai = "SELECT nama_pegawai, foto 
+                  FROM pegawai 
+                  WHERE id_pegawai = $id_pegawai_login";
+
+$result_pegawai = mysqli_query($koneksi, $query_pegawai);
+$pegawai_data = mysqli_fetch_assoc($result_pegawai);
+
+
 // Ambil ID pegawai yang sedang login dari session
 $id_pegawai_login = $_SESSION['user_id'];
 $nama_pegawai_login = $_SESSION['nama_lengkap'];
@@ -54,28 +64,59 @@ $result_riwayat = mysqli_query($koneksi, $query_riwayat);
 <body class="bg-gray-100">
 
     <div class="flex">
-        <aside class="w-64 bg-white shadow-md h-screen">
-            <div class="p-6">
-                <h1 class="text-xl font-bold">Inventaris ATK</h1>
-                <p class="text-sm text-gray-500">Menu Pegawai</p>
+        <aside class="w-64 bg-white shadow-md h-screen flex flex-col">
+        <div class="p-6 flex items-center space-x-4">
+            <div class="bg-blue-600 p-2 rounded-lg">
+                <i class="fas fa-box-archive fa-lg text-white"></i>
             </div>
-            <nav class="mt-6">
-                <a href="dashboard_pegawai.php" class="block py-2.5 px-4 rounded transition duration-200 bg-blue-500 text-white">
-                    <i class="fas fa-tachometer-alt mr-2"></i>Dashboard
-                </a>
-                <a href="profil_pegawai.php" class="block py-2.5 px-4 rounded transition duration-200 hover:bg-gray-200">
-                 <i class="fas fa-user mr-2"></i>Profil Saya
-                </a>
-                <a href="buat_permintaan.php" class="block py-2.5 px-4 rounded transition duration-200 hover:bg-gray-200">
-                    <i class="fas fa-edit mr-2"></i>Buat Permintaan
-                </a>
-            </nav>
-            <div class="absolute bottom-0 w-64 p-4">
-                 <a href="../logout.php" class="text-red-500 hover:text-red-700">
-                    <i class="fas fa-sign-out-alt mr-2"></i>Logout
-                </a>
+            <div>
+                <h1 class="text-lg font-bold text-gray-800">Inventaris ATK</h1>
+                <p class="text-sm text-gray-500">Management System</p>
             </div>
-        </aside>
+        </div>
+
+        <div class="px-6 py-4">
+            <a href="profil_pegawai.php" class="block bg-gradient-to-br from-blue-50 to-indigo-100 p-4 rounded-lg hover:shadow-lg transition">
+                <div class="flex items-center space-x-3">
+                    <div class="w-12 h-12 rounded-full bg-gray-200 flex items-center justify-center flex-shrink-0 overflow-hidden">
+                        <?php if (!empty($pegawai_data['foto'])): ?>
+                            <img src="../uploads/<?php echo htmlspecialchars($pegawai_data['foto']); ?>" 
+                                alt="Foto Profil" 
+                                class="w-full h-full object-cover rounded-full">
+                        <?php else: ?>
+                            <i class="fas fa-user text-2xl text-gray-500"></i>
+                        <?php endif; ?>
+                    </div>
+                    <div>
+                        <p class="font-bold text-gray-800"><?php echo htmlspecialchars($_SESSION['nama_lengkap']); ?></p>
+                        <p class="text-sm text-gray-500 capitalize"><?php echo htmlspecialchars($_SESSION['role']); ?></p>
+                    </div>
+                </div>
+            </a>
+        </div>
+
+    <nav class="mt-2 flex-grow">
+        <a href="dashboard_pegawai.php" class="flex items-center space-x-3 py-3 px-6 text-white bg-blue-600 rounded-r-full transition">
+            <i class="fas fa-tachometer-alt w-6 text-center"></i>
+            <span class="font-semibold">Dashboard</span>
+        </a>
+        <a href="buat_permintaan.php" class="flex items-center space-x-3 py-3 px-6 text-gray-600 hover:bg-gray-100 transition">
+            <i class="fas fa-file-alt w-6 text-center"></i>
+            <span class="font-semibold">Permintaan Barang</span>
+        </a>
+        <a href="profil_pegawai.php" class="flex items-center space-x-3 py-3 px-6 text-gray-600 hover:bg-gray-100 transition">
+            <i class="fas fa-user w-6 text-center"></i>
+            <span class="font-semibold">Profil Saya</span>
+        </a>
+    </nav>
+
+    <div class="p-6">
+        <a href="../logout.php" class="flex items-center justify-center space-x-3 py-3 px-6 text-red-500 border border-red-200 rounded-lg hover:bg-red-500 hover:text-white transition">
+            <i class="fas fa-sign-out-alt"></i>
+            <span class="font-semibold">Logout</span>
+        </a>
+    </div>
+</aside>
 
         <main class="flex-1 p-10">
             <header class="mb-8">

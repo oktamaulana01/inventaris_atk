@@ -14,31 +14,26 @@ $query_barang = "SELECT id_barang, nama_barang, stok, satuan FROM barang WHERE s
 $result_barang = mysqli_query($koneksi, $query_barang);
 
 // Proses form jika disubmit
-if ($_SERVER['REQUEST_METHOD'] == 'POST') {
-    $id_barang = (int)$_POST['id_barang'];
-    $jumlah_diminta = (int)$_POST['jumlah_diminta'];
-    $keterangan = mysqli_real_escape_string($koneksi, $_POST['keterangan']);
+if ($_SERVER['REQUEST_METHOD'] === 'POST') {
+    $id_pegawai = $_SESSION['user_id'];
+    $id_barang = $_POST['id_barang'] ?? null;
+    $jumlah = $_POST['jumlah_diminta'] ?? 0;
+    $keterangan = $_POST['keterangan'] ?? '';
 
-    if ($id_barang > 0 && $jumlah_diminta > 0) {
-        $q_cek_stok = mysqli_query($koneksi, "SELECT stok FROM barang WHERE id_barang = $id_barang");
-        $data_stok = mysqli_fetch_assoc($q_cek_stok);
-        $stok_tersedia = $data_stok['stok'];
+    if ($id_barang && $jumlah > 0) {
+        $query = "INSERT INTO permintaan 
+                  (id_barang, id_pegawai, jumlah_diminta, keterangan, status, tanggal_permintaan) 
+                  VALUES ('$id_barang', '$id_pegawai', '$jumlah', '$keterangan', 'Pending', NOW())";
 
-        if ($jumlah_diminta <= $stok_tersedia) {
-            $query_insert = "INSERT INTO permintaan (id_barang, id_pegawai, jumlah_diminta, keterangan, status) 
-                             VALUES ($id_barang, $id_pegawai_login, $jumlah_diminta, '$keterangan', 'Pending')";
-            
-            if (mysqli_query($koneksi, $query_insert)) {
-                $pesan = "✅ Permintaan Anda telah berhasil diajukan.";
-                $result_barang = mysqli_query($koneksi, $query_barang);
-            } else {
-                $pesan = "❌ Terjadi kesalahan saat mengajukan permintaan.";
-            }
+        if (mysqli_query($koneksi, $query)) {
+            // Setelah berhasil ajukan permintaan, kembali ke dashboard
+            header("Location: dashboard_pegawai.php?success=1");
+            exit();
         } else {
-            $pesan = "⚠️ Gagal, jumlah yang diminta melebihi stok yang tersedia (" . $stok_tersedia . ").";
+            echo "Error: " . mysqli_error($koneksi);
         }
     } else {
-        $pesan = "⚠️ Harap pilih barang dan isi jumlah yang valid.";
+        echo "⚠️ Harap pilih barang dan masukkan jumlah yang valid.";
     }
 }
 ?>
@@ -52,56 +47,61 @@ if ($_SERVER['REQUEST_METHOD'] == 'POST') {
     <script src="https://cdn.tailwindcss.com"></script>
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
 </head>
-<body class="bg-gray-200 flex items-center justify-center min-h-screen">
+<div class="max-w-2xl mx-auto bg-white p-8 rounded-lg shadow-md">
+                    <h2 class="text-2xl font-bold mb-6 flex items-center gap-2">
+                        <i class="fas fa-file-signature text-blue-500"></i>
+                        Ajukan Permintaan Barang
+                    </h2>
 
-    <div class="w-full max-w-lg">
-        <div class="mb-4">
-            <a href="dashboard_pegawai.php" class="text-gray-600 hover:text-blue-600 font-semibold inline-flex items-center">
-                <i class="fas fa-arrow-left mr-2"></i>
-                Kembali ke Dashboard
-            </a>
-        </div>
-        
-        <div class="bg-white p-8 rounded-xl shadow-lg">
-            <header class="text-center mb-8">
-                <h1 class="text-3xl font-bold text-gray-800">Formulir Permintaan ATK</h1>
-                <p class="text-gray-500 mt-2">Pilih barang yang tersedia dan ajukan permintaan Anda.</p>
-            </header>
+                    <form action="buat_permintaan.php" method="POST" class="space-y-5">
+                        <!-- Pilih Barang -->
+                        <div>
+                            <label for="id_barang" class="block text-sm font-medium text-gray-700 mb-1">
+                                <i class="fas fa-box-open mr-1 text-gray-400"></i> Pilih Barang
+                            </label>
+                            <select name="id_barang" id="id_barang" required
+                                class="w-full border-gray-300 rounded-md shadow-sm focus:ring-2 focus:ring-blue-500 focus:border-blue-500">
+                                <option value="">-- Pilih Barang --</option>
+                                <?php
+                                $barang = mysqli_query($koneksi, "SELECT id_barang, nama_barang FROM barang");
+                                while ($row = mysqli_fetch_assoc($barang)) {
+                                    echo "<option value='{$row['id_barang']}'>{$row['nama_barang']}</option>";
+                                }
+                                ?>
+                            </select>
+                        </div>
 
-            <?php if (!empty($pesan)) : ?>
-                <div class="mb-6 p-4 rounded text-center <?php echo (strpos($pesan, 'berhasil') !== false) ? 'bg-green-100 text-green-800' : 'bg-red-100 text-red-800'; ?>">
-                    <?php echo $pesan; ?>
-                </div>
-            <?php endif; ?>
+                        <!-- Jumlah -->
+                        <div>
+                            <label for="jumlah_diminta" class="block text-sm font-medium text-gray-700 mb-1">
+                                <i class="fas fa-sort-numeric-up mr-1 text-gray-400"></i> Jumlah Diminta
+                            </label>
+                            <input type="number" name="jumlah_diminta" id="jumlah_diminta" min="1" required
+                                class="w-full border-gray-300 rounded-md shadow-sm focus:ring-2 focus:ring-blue-500 focus:border-blue-500">
+                        </div>
 
-            <form action="buat_permintaan.php" method="POST">
-                <div class="mb-6">
-                    <label for="id_barang" class="block text-gray-700 font-bold mb-2">Pilih Barang</label>
-                    <select id="id_barang" name="id_barang" class="shadow border rounded w-full py-3 px-4 text-gray-700" required>
-                        <option value="">-- Pilih Barang yang Tersedia --</option>
-                        <?php mysqli_data_seek($result_barang, 0); ?>
-                        <?php while ($barang = mysqli_fetch_assoc($result_barang)) : ?>
-                            <option value="<?php echo $barang['id_barang']; ?>">
-                                <?php echo htmlspecialchars($barang['nama_barang']) . " (Stok: " . $barang['stok'] . " " . $barang['satuan'] . ")"; ?>
-                            </option>
-                        <?php endwhile; ?>
-                    </select>
-                </div>
+                        <!-- Keterangan -->
+                        <div>
+                            <label for="keterangan" class="block text-sm font-medium text-gray-700 mb-1">
+                                <i class="fas fa-comment-alt mr-1 text-gray-400"></i> Keterangan
+                            </label>
+                            <textarea name="keterangan" id="keterangan" rows="3"
+                                class="w-full border-gray-300 rounded-md shadow-sm focus:ring-2 focus:ring-blue-500 focus:border-blue-500"
+                                placeholder="Tuliskan alasan atau keperluan (opsional)..."></textarea>
+                        </div>
 
-                <div class="mb-6">
-                    <label for="jumlah_diminta" class="block text-gray-700 font-bold mb-2">Jumlah yang Diminta</label>
-                    <input type="number" id="jumlah_diminta" name="jumlah_diminta" min="1" class="shadow border rounded w-full py-3 px-4 text-gray-700" placeholder="Masukkan jumlah" required>
-                </div>
-
-                <div class="mb-6">
-                    <label for="keterangan" class="block text-gray-700 font-bold mb-2">Keterangan (Opsional)</label>
-                    <textarea id="keterangan" name="keterangan" rows="3" class="shadow border rounded w-full py-3 px-4 text-gray-700" placeholder="Contoh: Untuk keperluan rapat tanggal 25"></textarea>
-                </div>
-
-                <div class="flex items-center justify-center mt-8">
-                    <button type="submit" class="bg-blue-600 hover:bg-blue-700 text-white font-bold py-3 px-6 rounded-lg w-full">
-                        Ajukan Permintaan
-                    </button>
+                        <!-- Tombol -->
+                        <div class="flex items-center justify-between">
+                            <a href="dashboard_pegawai.php"
+                            class="bg-gray-300 text-gray-700 px-5 py-2 rounded-md hover:bg-gray-400 transition">
+                                <i class="fas fa-arrow-left mr-1"></i> Batal
+                            </a>
+                            <button type="submit"
+                                class="bg-blue-600 text-white px-6 py-2 rounded-md hover:bg-blue-700 transition">
+                                <i class="fas fa-paper-plane mr-1"></i> Ajukan Permintaan
+                            </button>
+                        </div>
+                    </form>
                 </div>
             </form>
         </div>
